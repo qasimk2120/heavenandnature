@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.3",
-    "astro": "^7.3.2"
+    "astro": "^7.3.2",
+    "firebase": "^12.19.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",

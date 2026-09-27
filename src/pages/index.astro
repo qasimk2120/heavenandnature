@@ -4,7 +4,9 @@ import BatchCard from "../components/BatchCard.astro";
 import StructuredData from "../components/StructuredData.astro";
 import WhatsAppIcon from "../components/WhatsAppIcon.astro";
 import { batches } from "../data/batches";
-import { absoluteUrl, configuredSiteUrl, site, whatsappBaseUrl, whatsappUrl, withBase } from "../data/site";
+import { absoluteUrl, configuredSiteUrl, site, whatsappBaseUrl, whatsappNumber, whatsappUrl, withBase } from "../data/site";
+
+const publicBatches = batches.filter((batch) => batch.published);
 
 const organizationSchema = {
   "@context": "https://schema.org",
@@ -35,8 +37,8 @@ const catalogueSchema = {
   "@type": "ItemList",
   name: "H&N Scents fragrance catalogue",
   description: "Owner-supplied visual references for H&N Scents fragrances and presentation.",
-  numberOfItems: batches.length,
-  itemListElement: batches.map((batch, index) => ({
+  numberOfItems: publicBatches.length,
+  itemListElement: publicBatches.map((batch, index) => ({
     "@type": "ListItem",
     position: index + 1,
     name: batch.name,
@@ -45,7 +47,7 @@ const catalogueSchema = {
   }))
 };
 
-const catalogueJson = JSON.stringify(batches.map((batch) => ({
+const catalogueJson = JSON.stringify(publicBatches.map((batch) => ({
   ...batch,
   image: batch.image ? withBase(batch.image) : undefined
 }))).replace(/</g, "\\u003c");
@@ -97,13 +99,9 @@ const catalogueJson = JSON.stringify(batches.map((batch) => ({
         </div>
       </div>
       <p class="sr-only" data-category-filter-status aria-live="polite"></p>
-      {batches.length ? (
-        <ul class="catalogue-grid">
-          {batches.map((batch) => <BatchCard batch={batch} />)}
-        </ul>
-      ) : (
-        <p class="empty-state">The first release will be announced here.</p>
-      )}
+      <ul class="catalogue-grid" data-catalogue-grid data-whatsapp-number={whatsappNumber} data-home-url={withBase("/")}>
+        {publicBatches.map((batch) => <BatchCard batch={batch} />)}
+      </ul>
       <p class="catalogue-empty" data-catalogue-empty hidden>No fragrances match this search.</p>
     </section>
   </main>
@@ -153,6 +151,7 @@ const catalogueJson = JSON.stringify(batches.map((batch) => ({
 <script type="application/json" id="catalogue-data" is:inline set:html={catalogueJson}></script>
 
 <script>
+  import { renderProductCard, loadPublishedCatalogue, type CatalogueProduct } from "../lib/catalogue";
   type CartLine = { slug: string; quantity: number };
   type Product = {
     slug: string;
@@ -167,7 +166,7 @@ const catalogueJson = JSON.stringify(batches.map((batch) => ({
   };
 
   const dataNode = document.querySelector<HTMLScriptElement>("#catalogue-data");
-  const products = (dataNode ? JSON.parse(dataNode.textContent || "[]") : []) as Product[];
+  let products = (dataNode ? JSON.parse(dataNode.textContent || "[]") : []) as Product[];
   const productBySlug = new Map<string, Product>(products.map((product) => [product.slug, product]));
   const storageKey = "heaven-and-nature-cart";
   const whatsappBase = document.querySelector<HTMLElement>("[data-whatsapp-base]")?.dataset.whatsappBase || "https://wa.me/923180194606";
@@ -191,7 +190,7 @@ const catalogueJson = JSON.stringify(batches.map((batch) => ({
   const cartWhatsapp = document.querySelector<HTMLAnchorElement>("[data-cart-whatsapp]");
   const dialog = document.querySelector<HTMLDialogElement>("[data-product-dialog]");
   const categoryButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-category-filter]")];
-  const categoryItems = [...document.querySelectorAll<HTMLElement>("[data-product-card]")];
+  let categoryItems = [...document.querySelectorAll<HTMLElement>("[data-product-card]")];
   const categoryStatus = document.querySelector<HTMLElement>("[data-category-filter-status]");
   const searchInput = document.querySelector<HTMLInputElement>("[data-catalogue-search]");
   const styleFilter = document.querySelector<HTMLSelectElement>("[data-style-filter]");
@@ -353,7 +352,10 @@ const catalogueJson = JSON.stringify(batches.map((batch) => ({
     dialog.showModal();
   };
 
-  document.querySelectorAll<HTMLElement>("[data-product-details]").forEach((button) => button.addEventListener("click", () => openDetails(button.dataset.productDetails || "")));
+  document.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>("[data-product-details]");
+    if (button) openDetails(button.dataset.productDetails || "");
+  });
   document.querySelector<HTMLElement>("[data-dialog-close]")?.addEventListener("click", () => dialog?.close());
   document.querySelector<HTMLElement>("[data-dialog-add]")?.addEventListener("click", () => { addToCart(dialogSlug); dialog?.close(); });
   dialog?.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
@@ -368,9 +370,27 @@ const catalogueJson = JSON.stringify(batches.map((batch) => ({
   localizeCardActions();
   applyCategory("all");
   const requestedProduct = new URLSearchParams(window.location.search).get("product");
-  if (requestedProduct) {
+  if (requestedProduct && productBySlug.has(requestedProduct)) {
     openDetails(requestedProduct);
     window.history.replaceState({}, "", `${window.location.pathname}#collection`);
   }
   if (new URLSearchParams(window.location.search).get("cart") === "open") setCartOpen(true);
+
+  const grid = document.querySelector<HTMLUListElement>("[data-catalogue-grid]");
+  if (grid) loadPublishedCatalogue((liveProducts: CatalogueProduct[]) => {
+    products = liveProducts;
+    productBySlug.clear();
+    for (const product of liveProducts) productBySlug.set(product.slug, product);
+    grid.replaceChildren(...liveProducts.map((product) => renderProductCard(product, grid.dataset.whatsappNumber || "923180194606")));
+    categoryItems = [...grid.querySelectorAll<HTMLElement>("[data-product-card]")];
+    cart = cart.filter((line) => productBySlug.has(line.slug));
+    saveCart(); renderCart(); localizeCardActions();
+    const active = categoryButtons.find((button) => button.classList.contains("is-active"));
+    applyCategory(active?.dataset.categoryFilter || "all");
+    const pendingProduct = new URLSearchParams(window.location.search).get("product");
+    if (pendingProduct && productBySlug.has(pendingProduct)) {
+      openDetails(pendingProduct);
+      window.history.replaceState({}, "", `${window.location.pathname}#collection`);
+    }
+  });
 </script>

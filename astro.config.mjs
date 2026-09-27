@@ -8,7 +8,7 @@ export default defineConfig({
   site: siteUrl,
   base,
   publicDir: "./assets",
-  integrations: [sitemap()],
+  integrations: [sitemap({ filter: (page) => !new URL(page).pathname.includes("/admin/") })],
   output: "static",
   build: {
     format: "directory"

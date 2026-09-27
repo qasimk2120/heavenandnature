@@ -1,0 +1,229 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { batches } from "../../data/batches";
+
+const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
+---
+
+<BaseLayout title="Perfume admin | Heaven & Nature" description="Private catalogue management for Heaven & Nature." path="/admin/" noIndex>
+  <main id="main" class="admin-page">
+    <header class="admin-heading">
+      <p class="admin-kicker">Heaven &amp; Nature</p>
+      <h1>Perfume catalogue</h1>
+      <p>Add a fragrance, check the card, then publish it when its details are ready.</p>
+    </header>
+
+    <section class="admin-login" data-admin-login aria-labelledby="admin-login-title">
+      <h2 id="admin-login-title">Sign in to manage the catalogue</h2>
+      <p>Sign in with the project owner’s Google account. Only the account approved in Firestore can open the editor.</p>
+      <button class="admin-button" type="button" data-sign-in>Continue with Google</button>
+      <p class="admin-message" data-admin-message aria-live="polite"></p>
+      <div class="admin-approval" data-admin-approval hidden>
+        <p>This account is signed in but has no catalogue access.</p>
+        <p>Ask the project owner to add this document in Firestore, then reload:</p>
+        <code>admins/<span data-admin-uid></span></code>
+        <p>Set <code>active</code> to <code>true</code>.</p>
+      </div>
+    </section>
+
+    <section class="admin-workspace" data-admin-workspace hidden>
+      <div class="admin-toolbar">
+        <p data-signed-in-as></p>
+        <button class="admin-text-button" type="button" data-sign-out>Sign out</button>
+      </div>
+      <div class="admin-columns">
+        <form class="admin-form" data-product-form>
+          <div class="admin-form-heading"><h2 data-form-heading>New perfume</h2><button class="admin-text-button" type="button" data-new-product>Clear form</button></div>
+          <label>Perfume name<input name="name" required maxlength="70" autocomplete="off" /></label>
+          <label>Short description<input name="shortDescription" required maxlength="130" /></label>
+          <label>Product details<textarea name="description" required rows="3" maxlength="600"></textarea></label>
+          <div class="admin-form-row">
+            <label>Price (PKR)<input name="price" type="number" min="0" step="1" /></label>
+            <label>Previous price<input name="originalPrice" type="number" min="0" step="1" /></label>
+          </div>
+          <div class="admin-form-row">
+            <label>Size<input name="size" maxlength="30" placeholder="50ml" /></label>
+            <label>Inspired by<input name="inspiredBy" maxlength="80" /></label>
+          </div>
+          <div class="admin-form-row">
+            <label>Scent style<select name="category"><option value="">Not set</option><option value="fresh">Fresh</option><option value="floral">Floral</option><option value="woody">Woody</option><option value="oud">Oud</option></select></label>
+            <label>Audience<select name="audience"><option value="">Not set</option><option value="unisex">Unisex</option><option value="male">Men</option><option value="female">Women</option></select></label>
+          </div>
+          <label>Scent notes <span class="admin-hint">Separate notes with commas</span><input name="notes" maxlength="220" placeholder="Saffron, cedar, musk" /></label>
+          <label>Product photo<input name="image" type="file" accept="image/*" data-image-input /><span class="admin-hint">Saved as a compact WebP image in Firestore, up to 620 KB.</span></label>
+          <label>Photo description<input name="imageAlt" maxlength="180" /></label>
+          <label>Release status<select name="status"><option value="catalogue">Catalogue</option><option value="upcoming">Upcoming</option><option value="available">Available</option><option value="sold-out">Sold out</option></select></label>
+          <label class="admin-publish"><input name="published" type="checkbox" /> Publish on the website</label>
+          <p class="admin-hint">Published details appear on the storefront shortly after you save. Unpublishing hides the card and keeps its record.</p>
+          <button class="admin-button" type="submit" data-save-product>Save perfume</button>
+          <p class="admin-message" data-form-message aria-live="polite"></p>
+        </form>
+
+        <section class="admin-list" aria-labelledby="admin-list-title">
+          <div class="admin-form-heading"><h2 id="admin-list-title">Saved perfumes</h2><button class="admin-text-button" type="button" data-import-seeds>Import current drafts</button></div>
+          <p class="admin-hint">Imports the six existing local catalogue records as unpublished drafts. Existing records are kept as they are.</p>
+          <p class="admin-message" data-list-message aria-live="polite"></p>
+          <ul data-admin-products></ul>
+        </section>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script type="application/json" id="hn-admin-seeds" is:inline set:html={seedProducts}></script>
+
+<script>
+  import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
+  import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
+  import { auth } from "../../lib/firebase";
+  import { db } from "../../lib/firestore";
+  import { imageDataUrl, compressProductPhoto } from "../../lib/catalogue-admin";
+  import { slugForName } from "../../lib/catalogue";
+
+  const login = document.querySelector<HTMLElement>("[data-admin-login]")!;
+  const workspace = document.querySelector<HTMLElement>("[data-admin-workspace]")!;
+  const message = document.querySelector<HTMLElement>("[data-admin-message]")!;
+  const form = document.querySelector<HTMLFormElement>("[data-product-form]")!;
+  const formMessage = document.querySelector<HTMLElement>("[data-form-message]")!;
+  const listMessage = document.querySelector<HTMLElement>("[data-list-message]")!;
+  const list = document.querySelector<HTMLUListElement>("[data-admin-products]")!;
+  const imageInput = form.elements.namedItem("image") as HTMLInputElement;
+  let activeProduct: Record<string, unknown> | undefined;
+  let currentUser: typeof auth.currentUser;
+
+  const setMessage = (target: HTMLElement, text: string, isError = false) => {
+    target.textContent = text;
+    target.classList.toggle("is-error", isError);
+  };
+  const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value.trim();
+
+  const loadProducts = async () => {
+    list.replaceChildren();
+  const snapshot = await getDocs(collection(db, "products"));
+    if (snapshot.empty) {
+      const empty = document.createElement("li"); empty.className = "admin-list-empty"; empty.textContent = "No saved perfumes yet."; list.append(empty); return;
+    }
+    const products: Array<Record<string, any> & { slug: string }> = snapshot.docs.map((item) => ({ ...item.data(), slug: item.id }));
+    products.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    for (const product of products) {
+      const item = document.createElement("li"); item.className = "admin-product-row";
+      const image = imageDataUrl(product.imageBytes);
+      item.innerHTML = `${image ? `<img src="${image}" alt="" />` : '<span class="admin-thumb-placeholder" aria-hidden="true">H&amp;N</span>'}<div class="admin-product-info"><strong></strong><span></span></div><div class="admin-product-actions"><button type="button" data-edit> Edit</button><button type="button" data-toggle></button></div>`;
+      item.querySelector("strong")!.textContent = String(product.name || product.slug);
+      const state = product.archived ? "Archived" : product.published ? "Published" : "Draft";
+      item.querySelector(".admin-product-info span")!.textContent = `${state}${product.price !== undefined ? ` · PKR ${Number(product.price).toLocaleString("en-PK")}` : ""}`;
+      item.querySelector<HTMLButtonElement>("[data-toggle]")!.textContent = product.published ? "Unpublish" : product.archived ? "Restore" : "Archive";
+      item.querySelector<HTMLButtonElement>("[data-edit]")!.addEventListener("click", () => {
+        activeProduct = product;
+        (form.elements.namedItem("name") as HTMLInputElement).value = String(product.name || "");
+        (form.elements.namedItem("shortDescription") as HTMLInputElement).value = String(product.shortDescription || "");
+        (form.elements.namedItem("description") as HTMLTextAreaElement).value = String(product.description || "");
+        (form.elements.namedItem("price") as HTMLInputElement).value = product.price === undefined ? "" : String(product.price);
+        (form.elements.namedItem("originalPrice") as HTMLInputElement).value = product.originalPrice === undefined ? "" : String(product.originalPrice);
+        (form.elements.namedItem("size") as HTMLInputElement).value = String(product.size || "");
+        (form.elements.namedItem("inspiredBy") as HTMLInputElement).value = String(product.inspiredBy || "");
+        (form.elements.namedItem("category") as HTMLSelectElement).value = String(product.category || "");
+        (form.elements.namedItem("audience") as HTMLSelectElement).value = String(product.audience || "");
+        (form.elements.namedItem("notes") as HTMLInputElement).value = Array.isArray(product.notes) ? product.notes.join(", ") : "";
+        (form.elements.namedItem("imageAlt") as HTMLInputElement).value = String(product.imageAlt || "");
+        (form.elements.namedItem("status") as HTMLSelectElement).value = String(product.status || "catalogue");
+        (form.elements.namedItem("published") as HTMLInputElement).checked = product.published === true;
+        document.querySelector<HTMLElement>("[data-form-heading]")!.textContent = `Edit ${product.name}`;
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      item.querySelector<HTMLButtonElement>("[data-toggle]")!.addEventListener("click", async () => {
+        const next = { ...product, archived: product.published ? false : !product.archived, published: false, updatedAt: serverTimestamp() };
+        await setDoc(doc(db, "products", product.slug), next);
+        setMessage(listMessage, product.published ? `${product.name} is now unpublished.` : product.archived ? `${product.name} restored as a draft.` : `${product.name} archived.`);
+        await loadProducts();
+      });
+      list.append(item);
+    }
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    if (!user) { login.hidden = false; workspace.hidden = true; return; }
+    try {
+      const admin = await getDoc(doc(db, "admins", user.uid));
+      if (!admin.exists() || admin.data().active !== true) {
+        login.hidden = false; workspace.hidden = true;
+        message.textContent = `Signed in as ${user.email || "your Google account"}. This account is not approved yet.`;
+        const approval = document.querySelector<HTMLElement>("[data-admin-approval]")!;
+        approval.hidden = false;
+        approval.querySelector("[data-admin-uid]")!.textContent = user.uid;
+        return;
+      }
+      login.hidden = true; workspace.hidden = false;
+      document.querySelector<HTMLElement>("[data-signed-in-as]")!.textContent = `Signed in as ${user.email || "admin"}`;
+      await loadProducts();
+    } catch (error) {
+      setMessage(message, error instanceof Error ? error.message : "Could not check admin access.", true);
+    }
+  });
+
+  document.querySelector("[data-sign-in]")?.addEventListener("click", async () => {
+    try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+    catch (error) { setMessage(message, error instanceof Error ? error.message : "Google sign-in failed.", true); }
+  });
+  document.querySelector("[data-sign-out]")?.addEventListener("click", () => signOut(auth));
+  document.querySelector("[data-new-product]")?.addEventListener("click", () => {
+    activeProduct = undefined; form.reset(); imageInput.value = "";
+    document.querySelector<HTMLElement>("[data-form-heading]")!.textContent = "New perfume";
+    setMessage(formMessage, "");
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!currentUser) return;
+    const button = document.querySelector<HTMLButtonElement>("[data-save-product]")!;
+    button.disabled = true;
+    try {
+      const name = value("name");
+      const slug = activeProduct?.slug ? String(activeProduct.slug) : slugForName(name);
+      if (!slug) throw new Error("Add a perfume name first.");
+      const chosenImage = imageInput.files?.[0];
+      const imageBytes = chosenImage ? await compressProductPhoto(chosenImage) : activeProduct?.imageBytes;
+      const imageUrl = imageBytes ? undefined : activeProduct?.imageUrl;
+      const optionalNumber = (field: string) => value(field) ? Number(value(field)) : undefined;
+      const published = (form.elements.namedItem("published") as HTMLInputElement).checked;
+      if (published && !value("size")) throw new Error("Add the confirmed bottle size before publishing.");
+      if (published && optionalNumber("price") === undefined) throw new Error("Add the confirmed price before publishing.");
+      if (published && !imageBytes && !imageUrl) throw new Error("Add a product photo before publishing.");
+      const notes = value("notes").split(",").map((part) => part.trim()).filter(Boolean);
+      const product = {
+        slug, name, status: value("status"), shortDescription: value("shortDescription"), description: value("description"),
+        category: value("category") || undefined, audience: value("audience") || undefined,
+        inspiredBy: value("inspiredBy") || undefined, notes, size: value("size") || undefined,
+        price: optionalNumber("price"), originalPrice: optionalNumber("originalPrice"), currency: "PKR",
+        imageBytes: imageBytes || undefined, imageUrl,
+        imageAlt: value("imageAlt") || name,
+        published,
+        archived: false, createdBy: activeProduct?.createdBy || currentUser.uid, updatedAt: serverTimestamp()
+      };
+      await setDoc(doc(db, "products", slug), product);
+      form.reset(); imageInput.value = "";
+      activeProduct = undefined;
+      document.querySelector<HTMLElement>("[data-form-heading]")!.textContent = "New perfume";
+      setMessage(formMessage, `Saved ${name}.`);
+      await loadProducts();
+    } catch (error) {
+      setMessage(formMessage, error instanceof Error ? error.message : "Could not save this perfume.", true);
+    } finally { button.disabled = false; }
+  });
+
+  document.querySelector("[data-import-seeds]")?.addEventListener("click", async () => {
+    const seeds = JSON.parse(document.querySelector("#hn-admin-seeds")?.textContent || "[]") as Array<Record<string, unknown>>;
+    let imported = 0;
+    for (const product of seeds) {
+      const slug = String(product.slug || ""); if (!slug) continue;
+      const reference = doc(db, "products", slug);
+      if ((await getDoc(reference)).exists()) continue;
+      const { image, ...fields } = product;
+      await setDoc(reference, { ...fields, imageUrl: image || undefined, archived: false, createdBy: currentUser?.uid, updatedAt: serverTimestamp() });
+      imported += 1;
+    }
+    setMessage(listMessage, imported ? `Imported ${imported} existing drafts. Review their details before publishing.` : "Every existing draft is already in Firestore.");
+    await loadProducts();
+  });
+</script>

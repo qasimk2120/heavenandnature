@@ -1,0 +1,29 @@
+# Catalogue admin setup
+
+The storefront is a static GitHub Pages site. `/admin/` is a client-side management screen; it signs in with Firebase Authentication and saves perfume records in Cloud Firestore. The homepage and Fragrances page listen for published product records and update without a new website deployment.
+
+## Admin privacy boundary
+
+GitHub Pages serves static files, so the `/admin/` URL itself cannot be made HTTP-private there. The page is not linked in public navigation, is excluded from the sitemap, and carries `noindex`; visitors who open the URL see only the sign-in screen. Firebase Auth blocking functions allow account creation and sign-in only for the owner's verified Google account. The editor and Firestore rules also require an active `admins/{UID}` record. A server-side protected URL would require moving the admin route to a host with authentication in front of the page.
+
+## Firebase project setup
+
+1. Register a Firebase Web App for this storefront. Put its web configuration in a local `.env` file based on `.env.example`; GitHub Actions reads matching repository secrets for deployments. These web config values are included in the client bundle and identify the app; Firestore rules, not these values, control data access.
+2. Create the project's first Cloud Firestore database in Native mode. Choose its location carefully because Firestore locations cannot be changed later. For this project, `me-central2` (Dammam) is the closest listed region. Firestore offers a free quota of 1 GiB stored data, 50,000 reads/day, 20,000 writes/day and 10 GiB monthly data transfer; usage beyond free quota requires billing.
+3. Upgrade Firebase Authentication to Identity Platform and use the Blaze plan for Cloud Functions. In Authentication settings, choose the support email visible to sign-in users, enable Google sign-in, and add the website hostname under authorized domains. Add `localhost` for local development if it is not already present.
+4. Create `functions/.env.heaven-and-nature-scents` locally with `HN_ADMIN_EMAIL` set to the owner's Google email. This file is ignored by Git. Deploy rules and functions with `firebase deploy --only firestore:rules,functions --project heaven-and-nature-scents`.
+5. Open the website's `/admin/`, sign in with the owner Google account, and copy the UID shown if the account is not yet approved.
+6. In Firestore, create `admins/{UID}` with the boolean field `active: true`. This approval document can only be created by a project owner in the Firebase console. No browser account can grant itself admin access.
+7. Reload `/admin/`. Import the existing draft catalogue if desired, then review every detail before publishing.
+
+## Catalogue data and photos
+
+- Each perfume lives at `products/{slug}`. The admin uses a name-derived ID for new records and retains that ID during edits.
+- Product photos are resized to at most 1200 pixels and compressed to WebP under 620 KiB, then stored as Firestore bytes. This keeps the small catalogue independent of Cloud Storage, which would require enabling Firebase billing for a new bucket.
+- Public visitors can read only published product records. Only an active UID listed in `admins` can list or change catalogue records.
+- The admin never hard-deletes a perfume. Archive/unpublish keeps the record available for later restoration.
+- Existing static product pages, customer data and orders are not migrated. Orders are not part of this first admin version.
+
+## Local preview
+
+Run the regular `npm run dev` command, open `/admin/`, and use the same Firebase login after adding the local hostname to the Authentication authorized domains. Product editing requires a Firestore database and deployed rules; the storefront remains usable from its checked-in catalogue if Firebase is unavailable.

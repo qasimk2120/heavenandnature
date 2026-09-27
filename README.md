@@ -2,6 +2,8 @@
 
 Public Astro website for a Pakistan-based perfume brand. This repository intentionally contains only deployable site code and public-ready assets.
 
+The owner-only perfume catalogue screen is available at `/admin/`. See [the catalogue admin setup](docs/catalogue-admin.md) before enabling Firebase services.
+
 ## Run locally
 
 ```powershell

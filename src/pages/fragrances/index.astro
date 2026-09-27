@@ -2,9 +2,9 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import BatchCard from "../../components/BatchCard.astro";
 import { batches } from "../../data/batches";
-import { withBase } from "../../data/site";
+import { whatsappNumber, withBase } from "../../data/site";
 
-const catalogue = batches.filter((batch) => batch.status === "catalogue" || batch.status === "available");
+const catalogue = batches.filter((batch) => batch.published && (batch.status === "catalogue" || batch.status === "available"));
 ---
 
 <BaseLayout
@@ -46,7 +46,7 @@ const catalogue = batches.filter((batch) => batch.status === "catalogue" || batc
         </div>
       </div>
       <p class="sr-only" data-catalogue-status aria-live="polite"></p>
-      <ul class="catalogue-grid">
+      <ul class="catalogue-grid" data-catalogue-grid data-whatsapp-number={whatsappNumber} data-home-url={withBase("/")}>
         {catalogue.map((batch) => <BatchCard batch={batch} detailsHref={withBase(`/?product=${batch.slug}#collection`)} />)}
       </ul>
       <p class="catalogue-empty" data-catalogue-empty hidden>No fragrances match this search.</p>
@@ -55,7 +55,8 @@ const catalogue = batches.filter((batch) => batch.status === "catalogue" || batc
 </BaseLayout>
 
 <script>
-  const cards = [...document.querySelectorAll<HTMLElement>("[data-product-card]")];
+  import { renderProductCard, loadPublishedCatalogue, type CatalogueProduct } from "../../lib/catalogue";
+  let cards = [...document.querySelectorAll<HTMLElement>("[data-product-card]")];
   const audienceFilters = [...document.querySelectorAll<HTMLButtonElement>("[data-category-filter]")];
   const styleFilter = document.querySelector<HTMLSelectElement>("[data-style-filter]");
   const search = document.querySelector<HTMLInputElement>("[data-catalogue-search]");
@@ -90,7 +91,15 @@ const catalogue = batches.filter((batch) => batch.status === "catalogue" || batc
   search?.addEventListener("input", () => renderCards());
 
   document.addEventListener("click", (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-add-to-cart]");
+    const target = event.target as HTMLElement;
+    const details = target.closest<HTMLElement>("[data-product-details]");
+    if (details) {
+      const slug = details.dataset.productDetails;
+      const home = document.querySelector<HTMLElement>("[data-catalogue-grid]")?.dataset.homeUrl || "/";
+      if (slug) window.location.href = `${home}?product=${encodeURIComponent(slug)}#collection`;
+      return;
+    }
+    const button = target.closest<HTMLButtonElement>("[data-add-to-cart]");
     if (!button) return;
     const slug = button.dataset.addToCart;
     if (!slug) return;
@@ -110,4 +119,10 @@ const catalogue = batches.filter((batch) => batch.status === "catalogue" || batc
   });
 
   renderCards();
+  const grid = document.querySelector<HTMLUListElement>("[data-catalogue-grid]");
+  if (grid) loadPublishedCatalogue((products: CatalogueProduct[]) => {
+    grid.replaceChildren(...products.map((product) => renderProductCard(product, grid.dataset.whatsappNumber || "923180194606")));
+    cards = [...grid.querySelectorAll<HTMLElement>("[data-product-card]")];
+    renderCards();
+  });
 </script>

@@ -11,6 +11,7 @@ interface Props {
   path?: string;
   image?: string;
   showCart?: boolean;
+  noIndex?: boolean;
 }
 
 const {
@@ -18,7 +19,8 @@ const {
   description = site.description,
   path = "/",
   image = "/og/home-og.jpg",
-  showCart = false
+  showCart = false,
+  noIndex = false
 } = Astro.props;
 const canonical = absoluteUrl(path);
 const socialImage = absoluteUrl(image);
@@ -31,7 +33,7 @@ const i18nJson = JSON.stringify(translations).replace(/</g, "\\u003c");
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="robots" content={isDomainConfigured ? "index, follow" : "noindex, nofollow"} />
+    <meta name="robots" content={noIndex || !isDomainConfigured ? "noindex, nofollow" : "index, follow"} />
     {isDomainConfigured && <link rel="canonical" href={canonical} />}
     <title>{title}</title>
     <link rel="icon" type="image/png" href={withBase("/brand/Log.png")} />
