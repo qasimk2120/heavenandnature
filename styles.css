@@ -48,7 +48,12 @@ a { color: inherit; }
 .admin-kicker { margin: 0; color: var(--cedar); font: .68rem/1.4 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
 .admin-login { width: min(34rem, 100%); margin: 0 auto; padding: clamp(1.5rem, 4vw, 2.5rem); border: 1px solid var(--line); background: rgba(255,255,255,.25); }
 .admin-login h2, .admin-form h2, .admin-list h2 { margin: 0; font: 500 1.8rem/1.1 var(--serif); }
-.admin-login > p:not(.admin-message) { color: var(--muted); }
+.admin-auth-form { display: grid; gap: 1rem; margin-top: 1.25rem; }
+.admin-auth-form label { display: grid; gap: .4rem; color: var(--muted); font: 500 .72rem/1.3 var(--mono); }
+.admin-auth-form input { width: 100%; min-height: 2.8rem; padding: .7rem .8rem; border: 1px solid var(--line); background: rgba(255,255,255,.7); color: var(--ink); font: 400 1rem/1.3 var(--sans); }
+.admin-auth-form input:focus-visible, .admin-auth-toggle:focus-visible { outline: 2px solid var(--cedar); outline-offset: 3px; }
+.admin-auth-form[hidden], .admin-auth-form [hidden], .admin-auth-toggle[hidden] { display: none; }
+.admin-auth-toggle { display: inline-block; margin-top: 1rem; padding: 0; border: 0; background: transparent; color: var(--wood-dark, #60442f); font: 500 .75rem/1.4 var(--mono); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .admin-workspace[hidden], .admin-login[hidden] { display: none; }
 .admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
 .admin-toolbar p { color: var(--muted); font-size: .85rem; }
@@ -70,8 +75,6 @@ a { color: inherit; }
 .admin-text-button { border: 0; border-bottom: 1px solid currentColor; padding: .2rem 0; background: transparent; color: var(--cedar); font: .72rem/1.4 var(--mono); cursor: pointer; }
 .admin-message { min-height: 1.5rem; margin: .25rem 0 0; color: #38563f; font-size: .86rem; }
 .admin-message.is-error { color: #9b342c; }
-.admin-approval { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
-.admin-approval code { color: var(--ink); }
 .admin-list > .admin-hint { margin: .5rem 0 1rem; }
 .admin-list ul { display: grid; gap: .55rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
 .admin-product-row { display: grid; grid-template-columns: 3.5rem minmax(0,1fr) auto; align-items: center; gap: .8rem; padding: .55rem 0; border-top: 1px solid var(--line); }

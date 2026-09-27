@@ -2,20 +2,19 @@ import { HttpsError, beforeUserCreated, beforeUserSignedIn } from "firebase-func
 
 const ownerEmail = (process.env.HN_ADMIN_EMAIL || "").trim().toLowerCase();
 
-function requireOwnerGoogleAccount(event) {
+function requireOwnerPasswordAccount(event) {
   const email = (event.data?.email || "").trim().toLowerCase();
-  const isGoogle = event.credential?.providerId === "google.com";
-  const isVerified = event.data?.emailVerified === true;
+  const isPasswordAccount = event.credential?.providerId === "password";
 
-  if (!ownerEmail || email !== ownerEmail || !isGoogle || !isVerified) {
-    throw new HttpsError("permission-denied", "Only the project owner's verified Google account can sign in.");
+  if (!ownerEmail || email !== ownerEmail || !isPasswordAccount) {
+    throw new HttpsError("permission-denied", "This account is not allowed to sign in.");
   }
 }
 
 export const allowOnlyOwnerToCreateAccount = beforeUserCreated((event) => {
-  requireOwnerGoogleAccount(event);
+  requireOwnerPasswordAccount(event);
 });
 
 export const allowOnlyOwnerToSignIn = beforeUserSignedIn((event) => {
-  requireOwnerGoogleAccount(event);
+  requireOwnerPasswordAccount(event);
 });
