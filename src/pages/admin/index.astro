@@ -14,14 +14,12 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
     </header>
 
     <section class="admin-login" data-admin-login aria-labelledby="admin-login-title">
-      <h2 id="admin-login-title" data-auth-heading>Create an account</h2>
+      <h2 id="admin-login-title">Sign in</h2>
       <form class="admin-auth-form" data-auth-form>
-        <label data-username-field>Username<input name="username" required maxlength="60" autocomplete="name" /></label>
         <label>Email<input name="email" type="email" required autocomplete="email" /></label>
-        <label>Password<input name="password" type="password" required minlength="6" autocomplete="new-password" /></label>
-        <button class="admin-button" type="submit" data-auth-submit>Create account</button>
+        <label>Password<input name="password" type="password" required autocomplete="current-password" /></label>
+        <button class="admin-button" type="submit">Sign in</button>
       </form>
-      <button class="admin-auth-toggle" type="button" data-auth-toggle>Already have an account? Sign in</button>
       <p class="admin-message" data-admin-message aria-live="polite"></p>
       <button class="admin-auth-toggle" type="button" data-auth-sign-out hidden>Sign out</button>
     </section>
@@ -73,7 +71,7 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
 <script type="application/json" id="hn-admin-seeds" is:inline set:html={seedProducts}></script>
 
 <script>
-  import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut, updateProfile } from "firebase/auth";
+  import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
   import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
   import { auth } from "../../lib/firebase";
   import { db } from "../../lib/firestore";
@@ -84,10 +82,6 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
   const workspace = document.querySelector<HTMLElement>("[data-admin-workspace]")!;
   const message = document.querySelector<HTMLElement>("[data-admin-message]")!;
   const authForm = document.querySelector<HTMLFormElement>("[data-auth-form]")!;
-  const usernameField = document.querySelector<HTMLElement>("[data-username-field]")!;
-  const authHeading = document.querySelector<HTMLElement>("[data-auth-heading]")!;
-  const authSubmit = document.querySelector<HTMLButtonElement>("[data-auth-submit]")!;
-  const authToggle = document.querySelector<HTMLButtonElement>("[data-auth-toggle]")!;
   const authSignOut = document.querySelector<HTMLButtonElement>("[data-auth-sign-out]")!;
   const form = document.querySelector<HTMLFormElement>("[data-product-form]")!;
   const formMessage = document.querySelector<HTMLElement>("[data-form-message]")!;
@@ -96,24 +90,12 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
   const imageInput = form.elements.namedItem("image") as HTMLInputElement;
   let activeProduct: Record<string, unknown> | undefined;
   let currentUser: typeof auth.currentUser;
-  let authMode: "signup" | "signin" = "signup";
 
   const setMessage = (target: HTMLElement, text: string, isError = false) => {
     target.textContent = text;
     target.classList.toggle("is-error", isError);
   };
   const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value.trim();
-  const setAuthMode = (mode: "signup" | "signin") => {
-    authMode = mode;
-    const creatingAccount = mode === "signup";
-    authHeading.textContent = creatingAccount ? "Create an account" : "Sign in";
-    authSubmit.textContent = creatingAccount ? "Create account" : "Sign in";
-    authToggle.textContent = creatingAccount ? "Already have an account? Sign in" : "Create an account";
-    usernameField.hidden = !creatingAccount;
-    (authForm.elements.namedItem("username") as HTMLInputElement).required = creatingAccount;
-    (authForm.elements.namedItem("password") as HTMLInputElement).autocomplete = creatingAccount ? "new-password" : "current-password";
-    setMessage(message, "");
-  };
 
   const loadProducts = async () => {
     list.replaceChildren();
@@ -163,14 +145,14 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
     currentUser = user;
     if (!user) {
       login.hidden = false; workspace.hidden = true;
-      authForm.hidden = false; authToggle.hidden = false; authSignOut.hidden = true;
+      authForm.hidden = false; authSignOut.hidden = true;
       return;
     }
     try {
       const admin = await getDoc(doc(db, "admins", user.uid));
       if (!admin.exists() || admin.data().active !== true) {
         login.hidden = false; workspace.hidden = true;
-        authForm.hidden = true; authToggle.hidden = true; authSignOut.hidden = false;
+        authForm.hidden = true; authSignOut.hidden = false;
         setMessage(message, "This account does not have access.");
         return;
       }
@@ -184,17 +166,12 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
 
   authForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    authSubmit.disabled = true;
+    const submitButton = authForm.querySelector<HTMLButtonElement>("[type='submit']")!;
+    submitButton.disabled = true;
     const email = (authForm.elements.namedItem("email") as HTMLInputElement).value.trim();
     const password = (authForm.elements.namedItem("password") as HTMLInputElement).value;
     try {
-      if (authMode === "signup") {
-        const username = (authForm.elements.namedItem("username") as HTMLInputElement).value.trim();
-        const credential = await createUserWithEmailAndPassword(auth, email, password);
-        await updateProfile(credential.user, { displayName: username });
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-      }
+      await signInWithEmailAndPassword(auth, email, password);
     } catch (error) {
       const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
       const hint = code === "auth/email-already-in-use" ? "That email already has an account. Sign in instead."
@@ -202,9 +179,8 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
         : code === "auth/invalid-credential" ? "Check your email and password, then try again."
         : "Could not complete that request. Please try again.";
       setMessage(message, hint, true);
-    } finally { authSubmit.disabled = false; }
+    } finally { submitButton.disabled = false; }
   });
-  authToggle.addEventListener("click", () => setAuthMode(authMode === "signup" ? "signin" : "signup"));
   authSignOut.addEventListener("click", () => signOut(auth));
   document.querySelector("[data-sign-out]")?.addEventListener("click", () => signOut(auth));
   document.querySelector("[data-new-product]")?.addEventListener("click", () => {
