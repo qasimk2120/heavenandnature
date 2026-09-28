@@ -1,12 +1,17 @@
 import { HttpsError, beforeUserCreated, beforeUserSignedIn } from "firebase-functions/v2/identity";
 
-const ownerEmail = (process.env.HN_ADMIN_EMAIL || "").trim().toLowerCase();
+const allowedAdminEmails = new Set(
+  (process.env.HN_ADMIN_EMAILS || process.env.HN_ADMIN_EMAIL || "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean),
+);
 
-function requireOwnerPasswordAccount(event) {
+function requireApprovedAdminPasswordAccount(event) {
   const email = (event.data?.email || "").trim().toLowerCase();
   const isPasswordAccount = String(event.eventType || "").endsWith(":password");
 
-  if (!ownerEmail || email !== ownerEmail || !isPasswordAccount) {
+  if (!allowedAdminEmails.has(email) || !isPasswordAccount) {
     throw new HttpsError("permission-denied", "This account is not allowed to sign in.");
   }
 }
@@ -16,5 +21,5 @@ export const blockAccountCreation = beforeUserCreated(() => {
 });
 
 export const allowOnlyOwnerToSignIn = beforeUserSignedIn((event) => {
-  requireOwnerPasswordAccount(event);
+  requireApprovedAdminPasswordAccount(event);
 });
