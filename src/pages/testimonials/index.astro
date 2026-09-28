@@ -85,7 +85,7 @@ const pageSchema = {
             {[1, 2, 3, 4, 5].map((rating) => (
               <label>
                 <input type="radio" name="rating" value={rating} required aria-label={`${rating} star${rating === 1 ? "" : "s"}`} data-i18n-aria-label={`reviews.star${["One", "Two", "Three", "Four", "Five"][rating - 1]}`} />
-                <span aria-hidden="true"></span>
+                <span aria-hidden="true">★</span>
               </label>
             ))}
           </div>
