@@ -20,6 +20,10 @@ GitHub Pages serves static files, so the `/admin/` URL itself cannot be made HTT
 
 - Each perfume lives at `products/{slug}`. The admin uses a name-derived ID for new records and retains that ID during edits.
 - Product photos are resized to at most 1200 pixels and compressed to WebP under 620 KiB, then stored as Firestore bytes. This keeps the small catalogue independent of Cloud Storage, which would require enabling Firebase billing for a new bucket.
+
+## Firebase App Check
+
+The production storefront uses Firebase App Check with a score-based reCAPTCHA Enterprise key. The browser integration reads `PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY`; for GitHub Pages deployments, configure the matching Actions secret `HN_RECAPTCHA_ENTERPRISE_SITE_KEY`. This is a public site key, not a secret credential, but the deployment secret keeps environment-specific configuration out of the repository. Do not enforce Firestore until the key is registered in Firebase App Check, the website deployment includes the integration, and valid storefront traffic appears in the App Check metrics. Then enable Firestore enforcement. Local development is not attested by the production key; use a separate development setup if Firestore enforcement is needed locally.
 - Public visitors can read only published product records. Only an active UID listed in `admins` can list or change catalogue records.
 - The admin never hard-deletes a perfume. Archive/unpublish keeps the record available for later restoration.
 - Existing static product pages, customer data and orders are not migrated. Orders are not part of this first admin version.

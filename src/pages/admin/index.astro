@@ -52,6 +52,8 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
           <label>Photo description<input name="imageAlt" maxlength="180" /></label>
           <label>Release status<select name="status"><option value="catalogue">Catalogue</option><option value="upcoming">Upcoming</option><option value="available">Available</option><option value="sold-out">Sold out</option></select></label>
           <label class="admin-publish"><input name="published" type="checkbox" /> Publish on the website</label>
+          <label class="admin-publish"><input name="featured" type="checkbox" /> Feature on the homepage</label>
+          <p class="admin-hint">Featured perfumes appear in the homepage launch section once published.</p>
           <p class="admin-hint">Published details appear on the storefront shortly after you save. Unpublishing hides the card and keeps its record.</p>
           <button class="admin-button" type="submit" data-save-product>Save perfume</button>
           <p class="admin-message" data-form-message aria-live="polite"></p>
@@ -64,6 +66,12 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
           <ul data-admin-products></ul>
         </section>
       </div>
+      <section class="admin-review-queue" aria-labelledby="admin-reviews-title">
+        <div class="admin-form-heading"><h2 id="admin-reviews-title">Customer reviews</h2><button class="admin-text-button" type="button" data-refresh-reviews>Refresh</button></div>
+        <p class="admin-hint">Only approved reviews appear publicly. You can unpublish an approved review or permanently delete a rejected one.</p>
+        <p class="admin-message" data-review-message aria-live="polite"></p>
+        <ul data-admin-reviews></ul>
+      </section>
     </section>
   </main>
 </BaseLayout>
@@ -77,6 +85,8 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
   import { db } from "../../lib/firestore";
   import { imageDataUrl, compressProductPhoto } from "../../lib/catalogue-admin";
   import { slugForName } from "../../lib/catalogue";
+  import { withBase } from "../../data/site";
+  import { deleteReview, fetchAllReviews, setReviewStatus } from "../../lib/reviews";
 
   const login = document.querySelector<HTMLElement>("[data-admin-login]")!;
   const workspace = document.querySelector<HTMLElement>("[data-admin-workspace]")!;
@@ -86,7 +96,9 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
   const form = document.querySelector<HTMLFormElement>("[data-product-form]")!;
   const formMessage = document.querySelector<HTMLElement>("[data-form-message]")!;
   const listMessage = document.querySelector<HTMLElement>("[data-list-message]")!;
+  const reviewMessage = document.querySelector<HTMLElement>("[data-review-message]")!;
   const list = document.querySelector<HTMLUListElement>("[data-admin-products]")!;
+  const reviewList = document.querySelector<HTMLUListElement>("[data-admin-reviews]")!;
   const imageInput = form.elements.namedItem("image") as HTMLInputElement;
   let activeProduct: Record<string, unknown> | undefined;
   let currentUser: typeof auth.currentUser;
@@ -107,11 +119,12 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
     products.sort((a, b) => String(a.name).localeCompare(String(b.name)));
     for (const product of products) {
       const item = document.createElement("li"); item.className = "admin-product-row";
-      const image = imageDataUrl(product.imageBytes);
-      item.innerHTML = `${image ? `<img src="${image}" alt="" />` : '<span class="admin-thumb-placeholder" aria-hidden="true">H&amp;N</span>'}<div class="admin-product-info"><strong></strong><span></span></div><div class="admin-product-actions"><button type="button" data-edit> Edit</button><button type="button" data-toggle></button></div>`;
+      const image = imageDataUrl(product.imageBytes) || (typeof product.imageUrl === "string" ? (product.imageUrl.startsWith("/") ? withBase(product.imageUrl) : product.imageUrl) : "");
+      item.innerHTML = `${image ? '<img alt="" />' : '<span class="admin-thumb-placeholder" aria-hidden="true">H&amp;N</span>'}<div class="admin-product-info"><strong></strong><span></span></div><div class="admin-product-actions"><button type="button" data-edit> Edit</button><button type="button" data-toggle></button></div>`;
+      if (image) item.querySelector<HTMLImageElement>("img")!.src = image;
       item.querySelector("strong")!.textContent = String(product.name || product.slug);
       const state = product.archived ? "Archived" : product.published ? "Published" : "Draft";
-      item.querySelector(".admin-product-info span")!.textContent = `${state}${product.price !== undefined ? ` · PKR ${Number(product.price).toLocaleString("en-PK")}` : ""}`;
+      item.querySelector(".admin-product-info span")!.textContent = `${state}${product.featured === true ? " · Featured" : ""}${product.price !== undefined ? ` · PKR ${Number(product.price).toLocaleString("en-PK")}` : ""}`;
       item.querySelector<HTMLButtonElement>("[data-toggle]")!.textContent = product.published ? "Unpublish" : product.archived ? "Restore" : "Archive";
       item.querySelector<HTMLButtonElement>("[data-edit]")!.addEventListener("click", () => {
         activeProduct = product;
@@ -128,6 +141,7 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
         (form.elements.namedItem("imageAlt") as HTMLInputElement).value = String(product.imageAlt || "");
         (form.elements.namedItem("status") as HTMLSelectElement).value = String(product.status || "catalogue");
         (form.elements.namedItem("published") as HTMLInputElement).checked = product.published === true;
+        (form.elements.namedItem("featured") as HTMLInputElement).checked = product.featured === true;
         document.querySelector<HTMLElement>("[data-form-heading]")!.textContent = `Edit ${product.name}`;
         form.scrollIntoView({ behavior: "smooth", block: "start" });
       });
@@ -138,6 +152,55 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
         await loadProducts();
       });
       list.append(item);
+    }
+  };
+
+  const loadReviewQueue = async () => {
+    reviewList.replaceChildren();
+    const reviews = await fetchAllReviews();
+    if (!reviews.length) {
+      const empty = document.createElement("li"); empty.className = "admin-list-empty"; empty.textContent = "No reviews are waiting for approval."; reviewList.append(empty); return;
+    }
+    for (const review of reviews) {
+      const item = document.createElement("li"); item.className = "admin-review-item";
+      const photo = imageDataUrl(review.imageBytes);
+      item.innerHTML = `<div class="admin-review-copy"><strong></strong><span class="admin-review-meta"></span><p></p></div>${photo ? '<img class="admin-review-photo" alt="Customer photo attached to this review" />' : ""}<div class="admin-product-actions" data-review-actions></div>`;
+      item.querySelector("strong")!.textContent = `${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)} · ${review.displayName}`;
+      const state = review.status === "approved" ? "Published" : review.status === "rejected" ? "Rejected" : "Pending";
+      item.querySelector(".admin-review-meta")!.textContent = `${review.productName} · ${state}`;
+      item.querySelector("p")!.textContent = review.comment;
+      if (photo) item.querySelector<HTMLImageElement>("img")!.src = photo;
+      const decide = async (status: "approved" | "rejected" | "pending") => {
+        const buttons = [...item.querySelectorAll<HTMLButtonElement>("button")]; buttons.forEach((button) => { button.disabled = true; });
+        try {
+          await setReviewStatus(review.id, status);
+          const message = status === "approved" ? `Approved ${review.displayName}'s review for ${review.productName}.`
+            : status === "pending" ? `Unpublished ${review.displayName}'s review.` : `Rejected ${review.displayName}'s review.`;
+          setMessage(reviewMessage, message);
+          await loadReviewQueue();
+        } catch (error) {
+          buttons.forEach((button) => { button.disabled = false; });
+          setMessage(reviewMessage, error instanceof Error ? error.message : "Could not update this review.", true);
+        }
+      };
+      const actions = item.querySelector<HTMLElement>("[data-review-actions]")!;
+      const addAction = (label: string, action: () => void) => {
+        const button = document.createElement("button"); button.type = "button"; button.textContent = label; button.addEventListener("click", action); actions.append(button);
+      };
+      if (review.status === "pending") {
+        addAction("Approve", () => void decide("approved"));
+        addAction("Reject", () => void decide("rejected"));
+      } else if (review.status === "approved") {
+        addAction("Unpublish", () => void decide("pending"));
+      } else {
+        addAction("Delete", async () => {
+          if (!window.confirm("Permanently delete this rejected review and its photo?")) return;
+          try {
+            await deleteReview(review.id); setMessage(reviewMessage, "Rejected review deleted."); await loadReviewQueue();
+          } catch (error) { setMessage(reviewMessage, error instanceof Error ? error.message : "Could not delete this review.", true); }
+        });
+      }
+      reviewList.append(item);
     }
   };
 
@@ -159,6 +222,7 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
       login.hidden = true; workspace.hidden = false;
       document.querySelector<HTMLElement>("[data-signed-in-as]")!.textContent = `Signed in as ${user.email || "admin"}`;
       await loadProducts();
+      await loadReviewQueue();
     } catch (error) {
       setMessage(message, error instanceof Error ? error.message : "Could not check admin access.", true);
     }
@@ -182,6 +246,10 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
     } finally { submitButton.disabled = false; }
   });
   authSignOut.addEventListener("click", () => signOut(auth));
+  document.querySelector("[data-refresh-reviews]")?.addEventListener("click", () => {
+    void loadReviewQueue().then(() => setMessage(reviewMessage, "Review queue refreshed."))
+      .catch((error) => setMessage(reviewMessage, error instanceof Error ? error.message : "Could not load reviews.", true));
+  });
   document.querySelector("[data-sign-out]")?.addEventListener("click", () => signOut(auth));
   document.querySelector("[data-new-product]")?.addEventListener("click", () => {
     activeProduct = undefined; form.reset(); imageInput.value = "";
@@ -203,6 +271,7 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
       const imageUrl = imageBytes ? undefined : activeProduct?.imageUrl;
       const optionalNumber = (field: string) => value(field) ? Number(value(field)) : undefined;
       const published = (form.elements.namedItem("published") as HTMLInputElement).checked;
+      const featured = (form.elements.namedItem("featured") as HTMLInputElement).checked;
       if (published && !value("size")) throw new Error("Add the confirmed bottle size before publishing.");
       if (published && optionalNumber("price") === undefined) throw new Error("Add the confirmed price before publishing.");
       if (published && !imageBytes && !imageUrl) throw new Error("Add a product photo before publishing.");
@@ -214,7 +283,7 @@ const seedProducts = JSON.stringify(batches).replace(/</g, "\\u003c");
         price: optionalNumber("price"), originalPrice: optionalNumber("originalPrice"), currency: "PKR",
         imageBytes: imageBytes || undefined, imageUrl,
         imageAlt: value("imageAlt") || name,
-        published,
+        published, featured,
         archived: false, createdBy: activeProduct?.createdBy || currentUser.uid, updatedAt: serverTimestamp()
       };
       await setDoc(doc(db, "products", slug), product);

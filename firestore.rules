@@ -24,6 +24,7 @@ service cloud.firestore {
         && request.resource.data.notes is list
         && request.resource.data.published is bool
         && request.resource.data.archived is bool
+        && (!('featured' in request.resource.data) || request.resource.data.featured is bool)
         && (!request.resource.data.published
           || (request.resource.data.size is string
             && request.resource.data.size.size() > 0
@@ -31,6 +32,39 @@ service cloud.firestore {
             && (('imageBytes' in request.resource.data) || ('imageUrl' in request.resource.data))))
         && (!('imageBytes' in request.resource.data) || request.resource.data.imageBytes.size() <= 634880);
       allow delete: if false;
+    }
+
+    match /reviews/{reviewId} {
+      allow get, list: if isAdmin() || resource.data.status == 'approved';
+      allow create: if request.resource.data.keys().hasOnly([
+          'productSlug', 'productName', 'displayName', 'rating', 'comment',
+          'status', 'consent', 'createdAt', 'imageBytes'
+        ])
+        && request.resource.data.productSlug is string
+        && request.resource.data.productSlug.matches('^[a-z0-9-]{1,48}$')
+        && exists(/databases/$(database)/documents/products/$(request.resource.data.productSlug))
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productSlug)).data.published == true
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productSlug)).data.name == request.resource.data.productName
+        && request.resource.data.productName is string
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 50
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() >= 3
+        && request.resource.data.comment.size() <= 1000
+        && request.resource.data.status == 'pending'
+        && request.resource.data.consent == true
+        && request.resource.data.createdAt == request.time
+        && (!('imageBytes' in request.resource.data) || request.resource.data.imageBytes.size() <= 307200);
+      allow update: if isAdmin()
+        && resource.data.status in ['pending', 'approved']
+        && request.resource.data.status in ['approved', 'rejected', 'pending']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt'])
+        && request.resource.data.reviewedAt == request.time;
+      allow delete: if isAdmin();
     }
   }
 }

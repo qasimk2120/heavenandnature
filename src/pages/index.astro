@@ -7,6 +7,7 @@ import { batches } from "../data/batches";
 import { absoluteUrl, configuredSiteUrl, site, whatsappBaseUrl, whatsappNumber, whatsappUrl, withBase } from "../data/site";
 
 const publicBatches = batches.filter((batch) => batch.published);
+const featuredBatches = publicBatches.filter((batch) => batch.featured === true);
 
 const organizationSchema = {
   "@context": "https://schema.org",
@@ -70,6 +71,13 @@ const catalogueJson = JSON.stringify(publicBatches.map((batch) => ({
       </figure>
     </section>
 
+    <section class="collection featured-collection" data-featured-section hidden={featuredBatches.length === 0} aria-labelledby="featured-title">
+      <h2 id="featured-title" class="section-title" data-i18n="home.featuredTitle">Featured launches</h2>
+      <ul class="catalogue-grid" data-featured-grid data-whatsapp-number={whatsappNumber}>
+        {featuredBatches.map((batch) => <BatchCard batch={batch} />)}
+      </ul>
+    </section>
+
     <section class="collection" id="collection" aria-labelledby="collection-title">
       <h2 id="collection-title" class="sr-only">Fragrance collection</h2>
       <div class="catalogue-filters" aria-label="Browse fragrances">
@@ -118,6 +126,12 @@ const catalogueJson = JSON.stringify(publicBatches.map((batch) => ({
             <div data-dialog-inspired-row><dt data-i18n="home.inspiredBy">Inspired by</dt><dd data-dialog-inspired></dd></div>
             <div data-dialog-notes-row><dt data-i18n="home.profile">Scent profile</dt><dd data-dialog-notes></dd></div>
           </dl>
+          <section class="dialog-reviews" aria-labelledby="dialog-reviews-title">
+            <h3 id="dialog-reviews-title" data-i18n="reviews.titleShort">Customer reviews</h3>
+            <p class="dialog-review-summary" data-dialog-review-summary data-i18n="reviews.loading">Loading approved reviews…</p>
+            <ul class="dialog-review-list" data-dialog-review-list></ul>
+            <a class="dialog-review-link" data-dialog-review-link href={withBase("/testimonials/")} data-i18n="reviews.readOrWrite">Read reviews or write one</a>
+          </section>
         </div>
       </div>
       <div class="product-dialog-actions">
@@ -152,12 +166,14 @@ const catalogueJson = JSON.stringify(publicBatches.map((batch) => ({
 
 <script>
   import { renderProductCard, loadPublishedCatalogue, type CatalogueProduct } from "../lib/catalogue";
+  import { fetchReviews, type CustomerReview } from "../lib/reviews";
   type CartLine = { slug: string; quantity: number };
   type Product = {
     slug: string;
     name: string;
     image?: string;
     imageAlt?: string;
+    featured?: boolean;
     inspiredBy?: string;
     notes: string[];
     size?: string;
@@ -199,7 +215,44 @@ const catalogueJson = JSON.stringify(publicBatches.map((batch) => ({
     styleFilter.value = requestedStyle;
   }
   const emptyMessage = document.querySelector<HTMLElement>("[data-catalogue-empty]");
+  const featuredSection = document.querySelector<HTMLElement>("[data-featured-section]");
+  const featuredGrid = document.querySelector<HTMLUListElement>("[data-featured-grid]");
   let dialogSlug = "";
+  let approvedReviews: CustomerReview[] = [];
+  let reviewLoadComplete = false;
+  const dialogReviewSummary = dialog?.querySelector<HTMLElement>("[data-dialog-review-summary]");
+  const dialogReviewList = dialog?.querySelector<HTMLUListElement>("[data-dialog-review-list]");
+  const dialogReviewLink = dialog?.querySelector<HTMLAnchorElement>("[data-dialog-review-link]");
+
+  const renderDialogReviews = (slug: string) => {
+    if (!dialogReviewSummary || !dialogReviewList || !dialogReviewLink) return;
+    const reviews = approvedReviews.filter((review) => review.productSlug === slug);
+    dialogReviewList.replaceChildren();
+    if (!reviewLoadComplete) dialogReviewSummary.textContent = localized("reviews.loading", "Loading approved reviews…");
+    else if (!reviews.length) dialogReviewSummary.textContent = localized("reviews.noRatings", "No approved reviews yet.");
+    else {
+      const average = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
+      dialogReviewSummary.textContent = `${average.toFixed(1)} ★ · ${reviews.length} ${localized(reviews.length === 1 ? "reviews.oneReview" : "reviews.manyReviews", reviews.length === 1 ? "review" : "reviews")}`;
+      for (const review of reviews.slice(0, 3)) {
+        const item = document.createElement("li");
+        const stars = document.createElement("strong"); stars.className = "review-entry-stars"; stars.textContent = `${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}`;
+        const comment = document.createElement("p"); comment.textContent = review.comment;
+        const name = document.createElement("small"); name.textContent = review.displayName;
+        item.append(stars, comment, name); dialogReviewList.append(item);
+      }
+    }
+    const pageUrl = new URL(dialogReviewLink.href, window.location.origin);
+    pageUrl.searchParams.set("product", slug);
+    pageUrl.hash = "write-review";
+    dialogReviewLink.href = pageUrl.toString();
+  };
+  void fetchReviews("approved").then((reviews) => {
+    approvedReviews = reviews; reviewLoadComplete = true;
+    if (dialogSlug) renderDialogReviews(dialogSlug);
+  }).catch(() => {
+    reviewLoadComplete = true;
+    if (dialogSlug && dialogReviewSummary) dialogReviewSummary.textContent = localized("reviews.loadError", "Reviews could not be loaded.");
+  });
 
   const saveCart = () => localStorage.setItem(storageKey, JSON.stringify(cart));
   const cartCount = () => cart.reduce((total, line) => total + line.quantity, 0);
@@ -349,6 +402,7 @@ const catalogueJson = JSON.stringify(publicBatches.map((batch) => ({
     const notesRow = dialog.querySelector<HTMLElement>("[data-dialog-notes-row]");
     if (notesRow) notesRow.hidden = !product.notes.length;
     dialog.querySelector<HTMLElement>("[data-dialog-notes]")!.textContent = product.notes.join(" · ");
+    renderDialogReviews(slug);
     dialog.showModal();
   };
 
@@ -382,6 +436,9 @@ const catalogueJson = JSON.stringify(publicBatches.map((batch) => ({
     productBySlug.clear();
     for (const product of liveProducts) productBySlug.set(product.slug, product);
     grid.replaceChildren(...liveProducts.map((product) => renderProductCard(product, grid.dataset.whatsappNumber || "923180194606")));
+    const featuredProducts = liveProducts.filter((product) => product.featured === true);
+    if (featuredGrid) featuredGrid.replaceChildren(...featuredProducts.map((product) => renderProductCard(product, featuredGrid.dataset.whatsappNumber || "923180194606")));
+    if (featuredSection) featuredSection.hidden = featuredProducts.length === 0;
     categoryItems = [...grid.querySelectorAll<HTMLElement>("[data-product-card]")];
     cart = cart.filter((line) => productBySlug.has(line.slug));
     saveCart(); renderCart(); localizeCardActions();

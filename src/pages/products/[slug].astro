@@ -45,6 +45,7 @@ const productSchema = batch.price !== undefined && batch.image && configuredSite
         {batch.size && <p><strong data-i18n="product.size">Size:</strong> {batch.size}</p>}
         {batch.inspiredBy && <p><strong>Inspired by:</strong> {batch.inspiredBy}</p>}
         {batch.price !== undefined && <p><strong data-i18n="product.price">Price:</strong> {batch.originalPrice !== undefined && <del>PKR {batch.originalPrice.toLocaleString("en-PK")}</del>} PKR {batch.price.toLocaleString("en-PK")}</p>}
+        <a class="product-review-link" href={`${withBase("/testimonials/")}?product=${encodeURIComponent(batch.slug)}#write-review`} data-i18n="reviews.readOrWrite">Read reviews or write one</a>
       </div>
     </article>
   </main>

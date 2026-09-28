@@ -19,6 +19,7 @@ export type CatalogueProduct = {
   image?: string;
   imageAlt?: string;
   published: boolean;
+  featured?: boolean;
   archived?: boolean;
 };
 

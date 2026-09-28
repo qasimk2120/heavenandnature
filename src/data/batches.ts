@@ -20,6 +20,7 @@ export type Batch = {
   image?: string;
   imageAlt?: string;
   published: boolean;
+  featured?: boolean;
 };
 
 // Prices and SKUs come from data/HN_Scents_Price_List (1).xlsx, rows 6–11.
