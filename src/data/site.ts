@@ -6,7 +6,10 @@ export const site = {
 } as const;
 
 export const configuredSiteUrl = import.meta.env.SITE_URL?.replace(/\/$/, "") || "";
-const configuredBase = import.meta.env.SITE_BASE?.trim() || "";
+// BASE_URL is injected by Vite into browser bundles as well as Astro pages.
+// Reading SITE_BASE only worked during static rendering and left client-made
+// catalogue image URLs rooted at /batches on GitHub Pages.
+const configuredBase = import.meta.env.BASE_URL?.trim() || import.meta.env.SITE_BASE?.trim() || "";
 export const siteBase = configuredBase && configuredBase !== "/"
   ? `/${configuredBase.replace(/^\/+|\/+$/g, "")}`
   : "";

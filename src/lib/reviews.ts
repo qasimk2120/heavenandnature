@@ -62,6 +62,43 @@ export async function fetchAllReviews(): Promise<CustomerReview[]> {
   return sortReviews(result.docs.map((item) => ({ id: item.id, ...item.data() } as CustomerReview)));
 }
 
+export function updateReviewSummaries(reviews: CustomerReview[], root: ParentNode = document) {
+  const summaries = new Map<string, { total: number; count: number }>();
+  for (const review of reviews) {
+    if (review.status !== "approved") continue;
+    const summary = summaries.get(review.productSlug) || { total: 0, count: 0 };
+    summary.total += review.rating;
+    summary.count += 1;
+    summaries.set(review.productSlug, summary);
+  }
+
+  root.querySelectorAll<HTMLAnchorElement>("[data-review-product-summary]").forEach((link) => {
+    const slug = link.dataset.reviewProductSummary || "";
+    const summary = summaries.get(slug);
+    if (!summary?.count) {
+      link.textContent = "No reviews yet";
+      link.href = link.href.replace(/#customer-reviews$/, "#write-review");
+      return;
+    }
+
+    const average = summary.total / summary.count;
+    const roundedStars = Math.max(1, Math.min(5, Math.round(average)));
+    const score = document.createElement("span");
+    score.className = "catalogue-review-score";
+    score.textContent = average.toFixed(1);
+    const stars = document.createElement("span");
+    stars.className = "catalogue-review-stars";
+    stars.textContent = `${"★".repeat(roundedStars)}${"☆".repeat(5 - roundedStars)}`;
+    stars.setAttribute("aria-hidden", "true");
+    const count = document.createElement("span");
+    count.className = "catalogue-review-count";
+    count.textContent = `(${summary.count})`;
+    link.replaceChildren(score, stars, count);
+    link.setAttribute("aria-label", `${average.toFixed(1)} out of 5 from ${summary.count} approved ${summary.count === 1 ? "review" : "reviews"}`);
+    link.href = link.href.replace(/#write-review$/, "#customer-reviews");
+  });
+}
+
 function sortReviews(reviews: CustomerReview[]) {
   return reviews
     .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));

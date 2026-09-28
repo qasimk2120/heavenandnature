@@ -11,7 +11,7 @@ const catalogue = batches.filter((batch) => batch.published && (batch.status ===
   title="Fragrances | Heaven & Nature"
   description="Browse the full H&N Scents fragrance collection. Filter by audience or scent style, search the catalogue and ask about each fragrance on WhatsApp."
   path="/fragrances/"
-  image="/og/home-og.jpg"
+  image="/og/home-og.jpeg"
 >
   <main id="main" class="home-page fragrances-page">
     <div class="fragrances-heading">
@@ -56,6 +56,7 @@ const catalogue = batches.filter((batch) => batch.published && (batch.status ===
 
 <script>
   import { renderProductCard, loadPublishedCatalogue, type CatalogueProduct } from "../../lib/catalogue";
+  import { fetchReviews, updateReviewSummaries, type CustomerReview } from "../../lib/reviews";
   let cards = [...document.querySelectorAll<HTMLElement>("[data-product-card]")];
   const audienceFilters = [...document.querySelectorAll<HTMLButtonElement>("[data-category-filter]")];
   const styleFilter = document.querySelector<HTMLSelectElement>("[data-style-filter]");
@@ -63,6 +64,11 @@ const catalogue = batches.filter((batch) => batch.published && (batch.status ===
   const emptyState = document.querySelector<HTMLElement>("[data-catalogue-empty]");
   const status = document.querySelector<HTMLElement>("[data-catalogue-status]");
   const headerCounts = [...document.querySelectorAll<HTMLElement>("[data-cart-count]")];
+  let approvedReviews: CustomerReview[] = [];
+  void fetchReviews("approved").then((reviews) => {
+    approvedReviews = reviews;
+    updateReviewSummaries(reviews);
+  }).catch(() => {});
   const requestedStyle = new URLSearchParams(location.search).get("style");
   if (styleFilter && requestedStyle && [...styleFilter.options].some((option) => option.value === requestedStyle)) styleFilter.value = requestedStyle;
 
@@ -122,6 +128,7 @@ const catalogue = batches.filter((batch) => batch.published && (batch.status ===
   const grid = document.querySelector<HTMLUListElement>("[data-catalogue-grid]");
   if (grid) loadPublishedCatalogue((products: CatalogueProduct[]) => {
     grid.replaceChildren(...products.map((product) => renderProductCard(product, grid.dataset.whatsappNumber || "923180194606")));
+    updateReviewSummaries(approvedReviews);
     cards = [...grid.querySelectorAll<HTMLElement>("[data-product-card]")];
     renderCards();
   });

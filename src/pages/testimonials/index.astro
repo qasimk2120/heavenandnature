@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import StructuredData from "../../components/StructuredData.astro";
-import { absoluteUrl } from "../../data/site";
+import { absoluteUrl, withBase } from "../../data/site";
 
 const pageSchema = {
   "@context": "https://schema.org",
@@ -22,11 +22,13 @@ const pageSchema = {
 
   <main id="main" class="reviews-page">
     <header class="reviews-heading">
+      <img class="reviews-heading-image" src={withBase("/reviews/review-heading-banner.webp")} alt="" aria-hidden="true" />
       <h1 data-i18n="reviews.title">Stories in scent</h1>
-      <p data-i18n="reviews.intro">Share your experience with an H&amp;N Scents fragrance. Reviews are checked before they appear here.</p>
+      <p data-i18n="reviews.subtitle">Real people. True moments. Fragrances that become a part of our story.</p>
+      <span class="reviews-heading-rule" aria-hidden="true"></span>
     </header>
 
-    <section class="reviews-toolbar" aria-label="Customer review summary and filters">
+    <section class="reviews-toolbar" id="customer-reviews" aria-label="Customer review summary and filters">
       <div class="reviews-summary" data-review-summary hidden>
         <strong data-review-average></strong>
         <span class="reviews-stars" data-review-stars aria-label="Average customer rating">★★★★★</span>
@@ -41,16 +43,24 @@ const pageSchema = {
       </label>
     </section>
 
-    <p class="reviews-status" data-review-status aria-live="polite" data-i18n="reviews.loading">Loading approved reviews…</p>
-    <ul class="reviews-feed" data-review-feed aria-label="Approved customer reviews"></ul>
-    <p class="reviews-empty" data-review-empty hidden data-i18n="reviews.empty">No approved reviews for this perfume yet. You can be the first to share yours.</p>
+    <section class="reviews-editorial" aria-label="Approved customer reviews">
+      <img class="reviews-feature-image" src={withBase("/batches/gilded.png")} alt="Gilded by H&amp;N Scents, shown in its clear bottle with a wooden cap." width="900" height="972" />
+      <div class="reviews-feed-column">
+        <p class="reviews-status" data-review-status aria-live="polite" data-i18n="reviews.loading">Loading approved reviews…</p>
+        <ul class="reviews-feed" data-review-feed aria-label="Approved customer reviews"></ul>
+        <p class="reviews-empty" data-review-empty hidden data-i18n="reviews.empty">No approved reviews yet.</p>
+      </div>
+    </section>
 
     <section class="review-submit-section" id="write-review" aria-labelledby="review-form-title">
+      <img class="review-submit-background" src={withBase("/reviews/review-form-frame.webp")} alt="" aria-hidden="true" />
+      <div class="review-submit-inner">
       <div class="review-submit-intro">
         <h2 id="review-form-title" data-i18n="reviews.formTitle">Share your experience</h2>
-        <p data-i18n="reviews.formIntro">Choose a perfume, leave a rating and tell us what you think. Your review will stay private until the owner approves it.</p>
+        <p data-i18n="reviews.formIntro">Help others discover their next favourite scent. Your review will be checked before appearing on our website.</p>
       </div>
       <form class="review-form" data-review-form>
+        <div class="review-form-left">
         <label>
           <span data-i18n="reviews.perfume">Perfume</span>
           <select name="productSlug" required data-review-product>
@@ -61,37 +71,41 @@ const pageSchema = {
           <span data-i18n="reviews.name">Your name</span>
           <input name="displayName" type="text" minlength="2" maxlength="50" autocomplete="nickname" required />
         </label>
+        <label class="review-photo-field">
+          <span><span data-i18n="reviews.photo">Customer photo</span> <span class="review-optional" data-i18n="reviews.optional">(optional)</span></span>
+          <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" data-review-photo />
+          <span class="review-photo-drop" aria-hidden="true"><span class="review-photo-icon">▧</span><span>Choose an image</span><small>JPG, PNG or WebP · up to 10 MB</small></span>
+          <img data-review-photo-preview alt="" hidden />
+        </label>
+        </div>
+        <div class="review-form-right">
         <fieldset class="review-rating">
           <legend data-i18n="reviews.rating">Your rating</legend>
           <div class="review-star-options">
             {[1, 2, 3, 4, 5].map((rating) => (
               <label>
                 <input type="radio" name="rating" value={rating} required aria-label={`${rating} star${rating === 1 ? "" : "s"}`} data-i18n-aria-label={`reviews.star${["One", "Two", "Three", "Four", "Five"][rating - 1]}`} />
-                <span aria-hidden="true">★</span>
+                <span aria-hidden="true"></span>
               </label>
             ))}
           </div>
         </fieldset>
         <label class="review-comment-field">
           <span data-i18n="reviews.comment">Your review</span>
-          <textarea name="comment" rows="5" minlength="3" maxlength="1000" required></textarea>
-        </label>
-        <label class="review-photo-field">
-          <span><span data-i18n="reviews.photo">Customer photo</span> <span class="review-optional" data-i18n="reviews.optional">(optional)</span></span>
-          <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" data-review-photo />
-          <span class="review-form-hint" data-i18n="reviews.photoHint">One photo, compressed before upload. JPG, PNG or WebP; up to 10 MB before compression.</span>
-          <img data-review-photo-preview alt="" hidden />
+          <textarea name="comment" rows="5" minlength="3" maxlength="1000" required placeholder="Share your thoughts..."></textarea>
         </label>
         <label class="review-consent">
           <input name="consent" type="checkbox" required />
           <span data-i18n="reviews.consent">I agree that my name, review and attached photo may be published after approval.</span>
         </label>
+        </div>
         <div class="review-form-actions">
-          <button class="review-submit" type="submit" data-review-submit data-i18n="reviews.submit">Submit review</button>
-          <p class="review-form-hint" data-i18n="reviews.moderation">No account is needed. Reviews are checked by the owner before publication.</p>
+          <button class="review-submit" type="submit" data-review-submit><span data-i18n="reviews.submit">Submit review</span><span aria-hidden="true"> →</span></button>
+          <p class="review-form-hint" data-i18n="reviews.moderation">All reviews are checked by our team before appearing on the website.</p>
         </div>
         <p class="review-form-status" data-review-form-status aria-live="polite"></p>
       </form>
+      </div>
     </section>
   </main>
 </BaseLayout>
@@ -177,8 +191,12 @@ const pageSchema = {
     }
     if (products.some((product) => product.slug === requested)) {
       filter.value = requested;
-      productSelect.value = requested;
-      document.querySelector<HTMLElement>("#write-review")?.scrollIntoView({ block: "start" });
+      if (window.location.hash === "#write-review") {
+        productSelect.value = requested;
+        document.querySelector<HTMLElement>("#write-review")?.scrollIntoView({ block: "start" });
+      } else {
+        document.querySelector<HTMLElement>("#customer-reviews")?.scrollIntoView({ block: "start" });
+      }
     }
   };
 

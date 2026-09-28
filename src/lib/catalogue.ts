@@ -75,10 +75,18 @@ export function renderProductCard(product: CatalogueProduct, whatsappNumber: str
   item.dataset.productSlug = product.slug;
   item.dataset.category = product.category || "";
   item.dataset.audience = product.audience || "";
-  const imageUrl = product.image?.startsWith("/") ? withBase(product.image) : product.image;
+  const imageUrl = product.image && !/^(?:data:|https?:\/\/)/i.test(product.image)
+    ? withBase(product.image)
+    : product.image;
   const image = imageUrl ? `<img src="${esc(imageUrl)}" alt="${esc(product.imageAlt || product.name)}" width="900" height="972" loading="lazy" decoding="async">` : '<div class="batch-placeholder" aria-hidden="true"><span>H&amp;N</span></div>';
   const price = product.price === undefined ? "" : `<p class="catalogue-price">${product.originalPrice === undefined ? "" : `<del>PKR ${product.originalPrice.toLocaleString("en-PK")}</del>`}<span>PKR ${product.price.toLocaleString("en-PK")}</span></p>`;
   const message = encodeURIComponent(`Hi H&N Scents, I would like to ask about ${product.name}.`);
   item.innerHTML = `<button class="catalogue-main" type="button" data-product-details="${esc(product.slug)}" aria-label="View details for ${esc(product.name)}"><figure class="catalogue-image">${image}<span class="catalogue-details-cue" aria-hidden="true">View details</span></figure><div class="catalogue-caption"><h3>${esc(product.name)}</h3>${price}</div></button><div class="catalogue-actions"><button class="catalogue-shop" type="button" data-add-to-cart="${esc(product.slug)}" aria-label="Add ${esc(product.name)} to cart" title="Add to cart"><span aria-hidden="true">＋</span></button><a class="catalogue-ask" href="https://wa.me/${esc(whatsappNumber)}?text=${message}" target="_blank" rel="noreferrer" aria-label="Ask about ${esc(product.name)} on WhatsApp" title="Ask on WhatsApp"><span aria-hidden="true">◉</span></a></div>`;
+  const reviewLink = document.createElement("a");
+  reviewLink.className = "catalogue-review-summary";
+  reviewLink.dataset.reviewProductSummary = product.slug;
+  reviewLink.href = `${withBase("/testimonials/")}?product=${encodeURIComponent(product.slug)}#write-review`;
+  reviewLink.textContent = "No reviews yet";
+  item.querySelector(".catalogue-actions")?.before(reviewLink);
   return item;
 }

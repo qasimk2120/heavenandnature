@@ -58,7 +58,7 @@ const catalogueJson = JSON.stringify(publicBatches.map((batch) => ({
   title="H&N Scents | Heaven & Nature perfume in Pakistan"
   description="Explore H&N Scents fragrances, scent profiles and presentation details. Ask about availability and delivery throughout Pakistan on WhatsApp."
   path="/"
-  image="/og/home-og.jpg"
+  image="/og/home-og.jpeg"
   showCart
 >
   <StructuredData data={[organizationSchema, websiteSchema, catalogueSchema]} />
@@ -166,7 +166,7 @@ const catalogueJson = JSON.stringify(publicBatches.map((batch) => ({
 
 <script>
   import { renderProductCard, loadPublishedCatalogue, type CatalogueProduct } from "../lib/catalogue";
-  import { fetchReviews, type CustomerReview } from "../lib/reviews";
+  import { fetchReviews, updateReviewSummaries, type CustomerReview } from "../lib/reviews";
   type CartLine = { slug: string; quantity: number };
   type Product = {
     slug: string;
@@ -248,6 +248,7 @@ const catalogueJson = JSON.stringify(publicBatches.map((batch) => ({
   };
   void fetchReviews("approved").then((reviews) => {
     approvedReviews = reviews; reviewLoadComplete = true;
+    updateReviewSummaries(reviews);
     if (dialogSlug) renderDialogReviews(dialogSlug);
   }).catch(() => {
     reviewLoadComplete = true;
@@ -438,6 +439,7 @@ const catalogueJson = JSON.stringify(publicBatches.map((batch) => ({
     grid.replaceChildren(...liveProducts.map((product) => renderProductCard(product, grid.dataset.whatsappNumber || "923180194606")));
     const featuredProducts = liveProducts.filter((product) => product.featured === true);
     if (featuredGrid) featuredGrid.replaceChildren(...featuredProducts.map((product) => renderProductCard(product, featuredGrid.dataset.whatsappNumber || "923180194606")));
+    updateReviewSummaries(approvedReviews);
     if (featuredSection) featuredSection.hidden = featuredProducts.length === 0;
     categoryItems = [...grid.querySelectorAll<HTMLElement>("[data-product-card]")];
     cart = cart.filter((line) => productBySlug.has(line.slug));
