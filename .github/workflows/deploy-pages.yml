@@ -30,11 +30,11 @@ jobs:
         # Astro's optional Sharp/WASM packages resolve differently on the
         # Linux runner than on the Windows development machine.
         run: npm install --no-audit --no-fund
-      - name: Build static site for the project URL
+      - name: Build static site for the custom domain
         run: npm run build
         env:
-          SITE_URL: https://${{ github.repository_owner }}.github.io
-          SITE_BASE: /${{ github.event.repository.name }}
+          SITE_URL: https://hnscents.store
+          SITE_BASE: /
           PUBLIC_FIREBASE_API_KEY: ${{ secrets.HN_FIREBASE_API_KEY }}
           PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.HN_FIREBASE_AUTH_DOMAIN }}
           PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.HN_FIREBASE_PROJECT_ID }}
