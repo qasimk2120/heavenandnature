@@ -1,0 +1,18 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { withBase } from "../../data/site";
+
+const posts = (await getCollection("blog", ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+
+<BaseLayout title="Journal | Heaven & Nature" description="Stories and guides from Heaven & Nature." path="/blog/">
+  <main id="main" class="journal-page">
+    <p class="admin-kicker">Heaven &amp; Nature</p>
+    <h1>Journal</h1>
+    {posts.length ? <ul class="journal-list">{posts.map((post) => (
+      <li><article><time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</time><h2><a href={withBase(`/blog/${post.id}/`)}>{post.data.title}</a></h2><p>{post.data.description}</p></article></li>
+    ))}</ul> : <p>Stories are coming soon.</p>}
+  </main>
+</BaseLayout>

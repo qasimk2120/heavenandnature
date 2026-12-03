@@ -1,0 +1,21 @@
+media:
+  input: assets/blog
+  output: /blog
+content:
+  - name: posts
+    label: Blog posts
+    type: collection
+    path: src/content/blog
+    filename: '{primary}.md'
+    view:
+      fields: [title, date, draft]
+      default: { sort: date, order: desc }
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: description, label: Search description, type: text, required: true }
+      - { name: date, label: Publication date, type: date, required: true }
+      - { name: author, label: Author, type: string, required: true }
+      - { name: image, label: Cover image, type: image }
+      - { name: imageAlt, label: Cover image description, type: string }
+      - { name: draft, label: Draft, type: boolean, default: true }
+      - { name: body, label: Article, type: rich-text }

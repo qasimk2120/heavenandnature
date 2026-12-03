@@ -47,6 +47,16 @@ a { color: inherit; }
 .admin-heading > p:last-child { margin: 0; color: var(--muted); }
 .admin-kicker { margin: 0; color: var(--cedar); font: .68rem/1.4 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
 .admin-login { width: min(34rem, 100%); margin: 0 auto; padding: clamp(1.5rem, 4vw, 2.5rem); border: 1px solid var(--line); background: rgba(255,255,255,.25); }
+.journal-page { width: min(48rem, calc(100% - 2.5rem)); margin: 0 auto; padding: clamp(4rem, 9vw, 7rem) 0; }
+.journal-page h1 { font: 500 clamp(2.6rem, 6vw, 4.5rem)/1.05 var(--serif); }
+.journal-list { list-style: none; padding: 0; margin: 2rem 0; }
+.journal-list li { padding: 1.5rem 0; border-top: 1px solid var(--line); }
+.journal-list h2 { font: 500 1.8rem/1.2 var(--serif); margin: .6rem 0; }
+.journal-list a { color: inherit; }
+.journal-list time, .journal-byline { font-size: .85rem; color: var(--cedar); }
+.journal-cover { display: block; width: 100%; height: auto; margin: 2rem 0; }
+.journal-body { font-size: 1.05rem; line-height: 1.8; overflow-wrap: anywhere; }
+.journal-body img { max-width: 100%; height: auto; }
 .admin-login h2, .admin-form h2, .admin-list h2 { margin: 0; font: 500 1.8rem/1.1 var(--serif); }
 .admin-auth-form { display: grid; gap: 1rem; margin-top: 1.25rem; }
 .admin-auth-form label { display: grid; gap: .4rem; color: var(--muted); font: 500 .72rem/1.3 var(--mono); }
