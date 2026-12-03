@@ -16,6 +16,12 @@ GitHub Pages serves static files, so the `/admin/` URL itself cannot be made HTT
 6. For each approved account, copy its Firebase Authentication UID. In Firestore, create `admins/{UID}` with the boolean field `active: true`. These approval documents can only be created by a project owner in the Firebase console. No browser account can grant itself admin access.
 7. Reload `/admin/`. Import the existing draft catalogue if desired, then review every detail before publishing.
 
+## Password recovery
+
+In Firebase Console, open Authentication > Sign-in method and ensure Email/Password is enabled. Under Authentication > Templates, review the Password reset email and its sender. On `/admin/`, enter the admin email and select **Forgot password?** Firebase sends the reset link and hosts the password reset page. Check the inbox and spam folder, follow the link, and then sign in on `/admin/` with the new password. The existing active `admins/{UID}` document is still required for catalogue access.
+
+This uses the existing Firebase web configuration and needs no new GitHub Actions secret, mail server, or password stored in GitHub. The changes must be deployed before they appear on the live site. Firebase may limit reset emails; if a request fails, wait before retrying. Use a controlled account to verify actual email delivery.
+
 ## Catalogue data and photos
 
 - Each perfume lives at `products/{slug}`. The admin uses a name-derived ID for new records and retains that ID during edits.
