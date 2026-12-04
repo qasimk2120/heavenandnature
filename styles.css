@@ -1755,7 +1755,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
   padding: 0;
   border-top: 0;
   background: #ebe7e0;
-  color: #858b87;
+  color: #535d57;
   font-family: var(--sans);
   font-size: .7rem;
 }
