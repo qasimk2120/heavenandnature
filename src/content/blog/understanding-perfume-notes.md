@@ -1,7 +1,7 @@
 ---
 title: "Understanding perfume notes: top, heart and base"
 description: "Learn what top, heart and base notes mean and how to use them when choosing a fragrance."
-date: 2026-12-03
+date: 2026-12-04
 author: Heaven & Nature
 draft: false
 ---
