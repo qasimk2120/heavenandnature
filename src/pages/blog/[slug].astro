@@ -15,7 +15,7 @@ const schema = {
   "@context": "https://schema.org", "@type": "BlogPosting",
   headline: post.data.title, description: post.data.description,
   datePublished: post.data.date.toISOString(),
-  author: { "@type": "Person", name: post.data.author },
+  author: { "@type": post.data.author === site.name ? "Organization" : "Person", name: post.data.author },
   publisher: { "@type": "Organization", name: site.name },
   mainEntityOfPage: absoluteUrl(path),
   ...(post.data.image ? { image: absoluteUrl(post.data.image) } : {}),

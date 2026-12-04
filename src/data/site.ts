@@ -31,4 +31,9 @@ export const withBase = (path = "/") => {
   return `${siteBase}${normalizedPath}` || "/";
 };
 
+// Keep the owner's original files intact; use smaller equivalents for these catalogue images.
+export const optimizedCatalogueImage = (path: string) =>
+  /^\/batches\/(gilded|desire|billion|nocturne|victor)\.png$/.test(path)
+    ? path.replace(/\.png$/, "-optimized.webp") : path;
+
 export const absoluteUrl = (path = "/") => new URL(withBase(path), `${canonicalSiteUrl}/`).toString();

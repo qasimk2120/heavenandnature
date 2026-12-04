@@ -23,7 +23,7 @@ const {
   noIndex = false
 } = Astro.props;
 const canonical = absoluteUrl(path);
-const socialImage = absoluteUrl(image);
+const socialImage = /^https?:\/\//i.test(image) ? image : absoluteUrl(image);
 const i18nJson = JSON.stringify(translations).replace(/</g, "\\u003c");
 ---
 

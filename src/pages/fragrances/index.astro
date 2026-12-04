@@ -3,8 +3,10 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import BatchCard from "../../components/BatchCard.astro";
 import { batches } from "../../data/batches";
 import { whatsappNumber, withBase } from "../../data/site";
+import { getSearchSnapshot } from "../../lib/search-catalogue";
 
 const catalogue = batches.filter((batch) => batch.published && (batch.status === "catalogue" || batch.status === "available"));
+const searchProducts = (await getSearchSnapshot()).products;
 ---
 
 <BaseLayout
@@ -51,6 +53,7 @@ const catalogue = batches.filter((batch) => batch.published && (batch.status ===
       </ul>
       <p class="catalogue-empty" data-catalogue-empty hidden>No fragrances match this search.</p>
     </section>
+    {searchProducts.length > 0 && <section class="product-directory" aria-labelledby="directory-heading"><h2 id="directory-heading">Explore our fragrances</h2><ul>{searchProducts.map((product) => <li><a href={withBase(`/products/${product.slug}/`)}>{product.name}</a></li>)}</ul></section>}
   </main>
 </BaseLayout>
 

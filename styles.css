@@ -57,6 +57,13 @@ a { color: inherit; }
 .journal-cover { display: block; width: 100%; height: auto; margin: 2rem 0; }
 .journal-body { font-size: 1.05rem; line-height: 1.8; overflow-wrap: anywhere; }
 .journal-body img { max-width: 100%; height: auto; }
+.product-directory, .product-search-reviews { width: min(70rem, calc(100% - 2.5rem)); margin: 3rem auto; }
+.product-directory h2, .product-search-reviews h2 { font: 500 2rem/1.2 var(--serif); }
+.product-directory ul { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; list-style: none; padding: 0; }
+.product-directory a { color: inherit; }
+.product-search-reviews ul { list-style: none; padding: 0; }
+.product-search-reviews li { padding: 1rem 0; border-top: 1px solid var(--line); }
+.product-search-reviews blockquote { margin: 0; }
 .admin-login h2, .admin-form h2, .admin-list h2 { margin: 0; font: 500 1.8rem/1.1 var(--serif); }
 .admin-auth-form { display: grid; gap: 1rem; margin-top: 1.25rem; }
 .admin-auth-form label { display: grid; gap: .4rem; color: var(--muted); font: 500 .72rem/1.3 var(--mono); }

@@ -1,0 +1,7 @@
+# Search publishing
+
+The GitHub Pages build reads publicly published, non-archived Firestore products and approved reviews and generates individual product pages and HTML review text. Firebase browser updates still appear in the catalogue immediately, but static pages, sitemap entries, search metadata, and approved-review snapshots update only after a successful site build. GitHub Actions is scheduled every 15 minutes; GitHub can delay scheduled runs. Run the Deploy site to GitHub Pages workflow manually after urgent changes. Previously deployed pages and review text can remain public until a successful rebuild completes, so do not rely on this for immediate removal.
+
+Production builds require `PUBLIC_FIREBASE_PROJECT_ID` and fail if the public Firestore queries fail, rather than deploying an empty catalogue. The build reads only published products and approved reviews under existing rules. Product prices and other details must be kept accurate in Firebase. Product availability markup is included only when the saved status explicitly says available or sold out. Reviews are not given rating schema automatically.
+
+The journal and Pages CMS workflow are documented in `blog.md`. Confirm Search Console sitemap and indexing reports and run PageSpeed Insights and Rich Results Test after deployment. Shipping, returns and other policies must be confirmed by the business; do not fabricate them for search markup.

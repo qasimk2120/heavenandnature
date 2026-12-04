@@ -1,4 +1,4 @@
-import { withBase } from "../data/site";
+import { optimizedCatalogueImage, withBase } from "../data/site";
 import { firebaseConfig, firebaseConfigReady } from "./firebase-config";
 
 export type CatalogueProduct = {
@@ -76,7 +76,7 @@ export function renderProductCard(product: CatalogueProduct, whatsappNumber: str
   item.dataset.category = product.category || "";
   item.dataset.audience = product.audience || "";
   const imageUrl = product.image && !/^(?:data:|https?:\/\/)/i.test(product.image)
-    ? withBase(product.image)
+    ? withBase(optimizedCatalogueImage(product.image))
     : product.image;
   const image = imageUrl ? `<img src="${esc(imageUrl)}" alt="${esc(product.imageAlt || product.name)}" width="900" height="972" loading="lazy" decoding="async">` : '<div class="batch-placeholder" aria-hidden="true"><span>H&amp;N</span></div>';
   const price = product.price === undefined ? "" : `<p class="catalogue-price">${product.originalPrice === undefined ? "" : `<del>PKR ${product.originalPrice.toLocaleString("en-PK")}</del>`}<span>PKR ${product.price.toLocaleString("en-PK")}</span></p>`;

@@ -2,6 +2,10 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import StructuredData from "../../components/StructuredData.astro";
 import { absoluteUrl, withBase } from "../../data/site";
+import { getSearchSnapshot } from "../../lib/search-catalogue";
+
+const { reviews: searchReviews, products: searchProducts } = await getSearchSnapshot();
+const productNames = new Map(searchProducts.map((product) => [product.slug, product.name]));
 
 const pageSchema = {
   "@context": "https://schema.org",
@@ -47,7 +51,7 @@ const pageSchema = {
       <img class="reviews-feature-image" src={withBase("/batches/gilded.png")} alt="Gilded by H&amp;N Scents, shown in its clear bottle with a wooden cap." width="900" height="972" />
       <div class="reviews-feed-column">
         <p class="reviews-status" data-review-status aria-live="polite" data-i18n="reviews.loading">Loading approved reviews…</p>
-        <ul class="reviews-feed" data-review-feed aria-label="Approved customer reviews"></ul>
+        <ul class="reviews-feed" data-review-feed aria-label="Approved customer reviews">{searchReviews.map((review) => <li class="review-entry"><div class="review-entry-copy"><p class="review-product-name">{productNames.get(review.productSlug)}</p><p class="review-entry-stars" aria-label={`${review.rating} out of 5 stars`}>{"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</p><blockquote>{review.comment}</blockquote><p class="review-attribution"><strong>{review.displayName}</strong></p></div></li>)}</ul>
         <p class="reviews-empty" data-review-empty hidden data-i18n="reviews.empty">No approved reviews yet.</p>
       </div>
     </section>
