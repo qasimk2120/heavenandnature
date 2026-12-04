@@ -1,11 +1,14 @@
 // Build-time snapshot of public Firestore records. Never query private records.
+import type { Batch, BatchAudience, BatchCategory, BatchStatus } from "../data/batches";
+import { optimizedCatalogueImage } from "../data/site";
 type FirestoreValue = { stringValue?: string; integerValue?: string; doubleValue?: number; booleanValue?: boolean; bytesValue?: string; timestampValue?: string; arrayValue?: { values?: FirestoreValue[] } };
 type Row = { document?: { name: string; fields: Record<string, FirestoreValue> } };
 
 export type SearchProduct = {
   slug: string; name: string; description: string; shortDescription: string;
   image?: string; imageBytes?: string; imageAlt?: string; size?: string;
-  notes: string[]; inspiredBy?: string; price?: number; currency?: string; status?: string;
+  notes: string[]; inspiredBy?: string; price?: number; originalPrice?: number; currency?: string; status?: string;
+  featured?: boolean; category?: string; audience?: string;
 };
 export type SearchReview = { productSlug: string; displayName: string; comment: string; rating: number; date?: string };
 
@@ -50,7 +53,9 @@ export function getSearchSnapshot() {
         imageBytes: value(f.imageBytes) as string | undefined, imageAlt: value(f.imageAlt) as string | undefined,
         size: value(f.size) as string | undefined, notes: (value(f.notes) as string[] | undefined) || [],
         inspiredBy: value(f.inspiredBy) as string | undefined, price: value(f.price) as number | undefined,
-        currency: value(f.currency) as string | undefined, status: value(f.status) as string | undefined }];
+        currency: value(f.currency) as string | undefined, status: value(f.status) as string | undefined,
+        originalPrice: value(f.originalPrice) as number | undefined, featured: value(f.featured) === true,
+        category: value(f.category) as string | undefined, audience: value(f.audience) as string | undefined }];
     }).sort((a, b) => a.name.localeCompare(b.name));
     const slugs = new Set(published.map((p) => p.slug));
     const approved = reviews.flatMap(({ fields: f }) => {
@@ -60,4 +65,13 @@ export function getSearchSnapshot() {
     });
     return { products: published, reviews: approved };
   })();
+}
+
+export function toPublicBatch(product: SearchProduct): Batch {
+  const { imageBytes, ...rest } = product;
+  const status = ["catalogue", "upcoming", "available", "sold-out"].includes(product.status || "") ? product.status as BatchStatus : "catalogue";
+  const category = ["fresh", "floral", "woody", "oud"].includes(product.category || "") ? product.category as BatchCategory : undefined;
+  const audience = ["unisex", "male", "female"].includes(product.audience || "") ? product.audience as BatchAudience : undefined;
+  return { ...rest, status, category, audience, currency: "PKR", published: true,
+    image: imageBytes ? `/product-images/${product.slug}.webp` : product.image && optimizedCatalogueImage(product.image) };
 }

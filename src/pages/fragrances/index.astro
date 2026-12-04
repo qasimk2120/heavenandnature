@@ -3,10 +3,10 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import BatchCard from "../../components/BatchCard.astro";
 import { batches } from "../../data/batches";
 import { whatsappNumber, withBase } from "../../data/site";
-import { getSearchSnapshot } from "../../lib/search-catalogue";
+import { getSearchSnapshot, toPublicBatch } from "../../lib/search-catalogue";
 
-const catalogue = batches.filter((batch) => batch.published && (batch.status === "catalogue" || batch.status === "available"));
 const searchProducts = (await getSearchSnapshot()).products;
+const catalogue = import.meta.env.PUBLIC_FIREBASE_PROJECT_ID ? searchProducts.map(toPublicBatch) : batches.filter((batch) => batch.published && (batch.status === "catalogue" || batch.status === "available"));
 ---
 
 <BaseLayout
