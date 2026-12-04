@@ -14,7 +14,7 @@ export const GET: APIRoute = async () => {
   );
 
   const productLinks = products.map((product) => `- [${product.name.replace(/[\[\]\n\r]/g, "")}](${absoluteUrl(`/products/${product.slug}/`)})`).join("\n");
-  const directory = `\n## Journal\n- [Fragrance journal](${absoluteUrl("/blog/")}): Guides from Heaven & Nature\n${productLinks ? `\n## Published fragrances\n${productLinks}\n` : ""}`;
+  const directory = `\n## Useful information\n- [Ordering and fragrance questions](${absoluteUrl("/help/")}): Ordering, delivery questions and customer reviews\n- [Fragrance journal](${absoluteUrl("/blog/")}): Guides from Heaven & Nature\n${productLinks ? `\n## Published fragrances\n${productLinks}\n` : ""}`;
   return new Response(localizedBody + directory, {
     headers: { "Content-Type": "text/plain; charset=utf-8" }
   });

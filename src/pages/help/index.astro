@@ -1,0 +1,19 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { whatsappUrl, withBase } from "../../data/site";
+---
+<BaseLayout title="Ordering and fragrance questions | H&N Scents" description="Find out how to ask about a perfume, check its current price and delivery, and share a review with H&N Scents." path="/help/">
+  <main id="main" class="legal-page">
+    <h1>Questions about H&amp;N Scents</h1>
+    <h2>How do I order a fragrance?</h2>
+    <p>Browse the <a href={withBase("/fragrances/")}>fragrance collection</a> and use the WhatsApp link to ask about the scent you want. The website does not take payment; the brand confirms the order directly with you.</p>
+    <h2>How can I check the current price and availability?</h2>
+    <p>Open the fragrance page for its listed details, then <a href={whatsappUrl("Hi H&N Scents, I would like to confirm the price and availability of a fragrance.")} target="_blank" rel="noreferrer">ask the brand on WhatsApp</a> to confirm the current price and availability before ordering.</p>
+    <h2>How do I find out about delivery and returns?</h2>
+    <p>Ask the brand about delivery to your city, the applicable charges and the return or exchange conditions before placing an order. You can do this through the <a href={withBase("/contact/")}>contact page</a>.</p>
+    <h2>Where can I read or submit a review?</h2>
+    <p>Visit <a href={withBase("/testimonials/")}>customer reviews</a> to read approved feedback or share your experience. Reviews are checked before they appear on the website.</p>
+    <h2>What do perfume notes mean?</h2>
+    <p>Notes describe scent impressions as a fragrance develops. Our <a href={withBase("/blog/understanding-perfume-notes/")}>guide to top, heart and base notes</a> explains how to use them when choosing a scent.</p>
+  </main>
+</BaseLayout>
