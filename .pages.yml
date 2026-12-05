@@ -11,11 +11,11 @@ content:
       fields: [title, date, draft]
       default: { sort: date, order: desc }
     fields:
-      - { name: title, label: Title, type: string, required: true }
-      - { name: description, label: Search description, type: text, required: true }
-      - { name: date, label: Publication date, type: date, required: true }
+      - { name: title, label: Title, type: string, required: true, description: 'Use a clear, specific title that describes the article.' }
+      - { name: description, label: Search description, type: text, required: true, description: 'Summarize this article for search results; write a unique, useful description.' }
+      - { name: date, label: Publication date, type: date, required: true, description: 'Shown on the article; this does not schedule publication.' }
       - { name: author, label: Author, type: string, required: true }
       - { name: image, label: Cover image, type: image }
-      - { name: imageAlt, label: Cover image description, type: string }
-      - { name: draft, label: Draft, type: boolean, default: true }
-      - { name: body, label: Article, type: rich-text }
+      - { name: imageAlt, label: Cover image description, type: string, description: 'Describe the image for readers who cannot see it.' }
+      - { name: draft, label: Draft, type: boolean, default: true, description: 'Turn off to publish on the next successful site build. Drafts are still visible in the public GitHub repository.' }
+      - { name: body, label: Article, type: rich-text, required: true, description: 'Write the article here. Use helpful headings and accurate, original information.' }
